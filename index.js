@@ -1591,8 +1591,8 @@ const EVENTOS = {
   "evento-01": {
     title: "Imersão NDX + PNL: A Neurociência por trás das estratégias de sucesso!",
     value: 17600, // R$ 199,00
-    date: "22, 23 e 24 de Outubro de 2026",
-    time: "Dia 22 (Quinta): Das 20:30 às 22:30 • Dia 24 (Sábado): Das 8:30 às 17h",
+    date: "22 e 24 de Outubro de 2026",
+    time: "Dia 22 (Quinta): Das 18:30 às 22:30 • Dia 24 (Sábado): Das 8:30 às 17h",
     location: "São Carlos • Auditório Cardinali Imóveis • Avenida Trabalhador São Carlense, 2001 - Parque Arnold Schimidt",
   },
 };
