@@ -550,8 +550,11 @@ app.put("/pergunta-acertada/:email/:idCurso/:nroFase/:nroFaseAnterior", (req, re
   const nroFase = req.params.nroFase;
   const nroFaseAnterior = req.params.nroFaseAnterior;
   db.query(
-    "UPDATE conclui_etapa SET NRO_FASE_ATUAL = ? WHERE emailUsuario = ? and ID_usuario = ? and NRO_FASE_ATUAL = ?",
-    [nroFase, email, idCurso, nroFaseAnterior],
+    `UPDATE conclui_etapa
+     SET ultima_atividade_em = CASE WHEN ? > NRO_FASE_ATUAL THEN UTC_TIMESTAMP(6) ELSE ultima_atividade_em END,
+         NRO_FASE_ATUAL = ?
+     WHERE emailUsuario = ? AND ID_usuario = ? AND NRO_FASE_ATUAL = ?`,
+    [nroFase, nroFase, email, idCurso, nroFaseAnterior],
     (err, result) => {
       if (err) console.log(err);
       else res.send(result);

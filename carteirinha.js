@@ -36,6 +36,16 @@ function decodificarFoto(valor) {
   return foto;
 }
 
+function validarCPF(valor) {
+  if (typeof valor !== "string" || !/^\d{11}$/.test(valor) || /^(\d)\1+$/.test(valor)) return false;
+  return [9, 10].every((tamanho) => {
+    const soma = Array.from(valor.slice(0, tamanho)).reduce(
+      (total, digito, indice) => total + Number(digito) * (tamanho + 1 - indice), 0
+    );
+    return (soma * 10) % 11 % 10 === Number(valor[tamanho]);
+  });
+}
+
 export default function registrarRotasCarteirinha(app, query, conferirSenha) {
   function comCredenciais(acao) {
     return async (req, res) => {
@@ -59,8 +69,36 @@ export default function registrarRotasCarteirinha(app, query, conferirSenha) {
     const [usuario] = await query("SELECT * FROM usuarios WHERE email = ?", [email]);
     if (!usuario) return res.sendStatus(404);
     const matricula = await obterMatricula(query, usuario);
-    const { nome, data_nascimento, cpf, validade, foto } = usuario;
-    return res.json({ email, nome, data_nascimento, cpf, validade, matricula, foto: foto?.toString("base64") ?? null });
+    const [atividade] = await query(
+      `SELECT c.nome AS curso,
+              DATE_FORMAT(DATE_ADD(CONVERT_TZ(p.ultima_atividade_em, '+00:00', '-03:00'), INTERVAL 1 YEAR), '%Y-%m-%d') AS validade
+       FROM conclui_etapa p
+       JOIN curso c ON c.ID_CURSO = p.ID_usuario
+       WHERE p.emailUsuario = ? AND p.ultima_atividade_em IS NOT NULL
+         AND EXISTS (SELECT 1 FROM usuario_curso v WHERE v.email_usuario = p.emailUsuario AND v.ID_CURSO = p.ID_usuario)
+       ORDER BY p.ultima_atividade_em DESC, p.ID_usuario DESC
+       LIMIT 1`,
+      [email]
+    );
+    const { nome, data_nascimento, cpf, foto } = usuario;
+    return res.json({
+      email, nome, data_nascimento, matricula, cpf: cpf?.trim() || null,
+      curso: atividade?.curso ?? null, validade: atividade?.validade ?? null,
+      foto: foto?.toString("base64") ?? null
+    });
+  }));
+
+  app.put("/carteirinha/cpf", comCredenciais(async (email, req, res) => {
+    const { cpf } = req.body;
+    if (!validarCPF(cpf)) return res.sendStatus(422);
+    const resultado = await query(
+      "UPDATE usuarios SET cpf = ? WHERE email = ? AND (cpf IS NULL OR TRIM(cpf) = '')",
+      [cpf, email]
+    );
+    if (resultado.affectedRows) return res.json({ cpf });
+    const [usuario] = await query("SELECT cpf FROM usuarios WHERE email = ?", [email]);
+    if (!usuario?.cpf) return res.sendStatus(404);
+    return res.json({ cpf: usuario.cpf });
   }));
 
   app.put("/carteirinha/foto", comCredenciais(async (email, req, res) => {
