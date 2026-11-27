@@ -25,6 +25,7 @@ import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
 import nodemailer from "nodemailer";
 import QRCode from "qrcode";
 import crypto from "node:crypto";
+import registrarRotasCarteirinha from "./carteirinha.js";
 
 dotenv.config();
 
@@ -378,7 +379,7 @@ app.get("/fases/:id", (req, res) => {
 app.get("/detalhes-usuario/:email", (req, res) => {
   const email = req.params.email;
   db.query(
-    "SELECT *  FROM usuarios where email = ?",
+    "SELECT email, nome, phone, cep, logradouro, numero, bairro, cidade, estado, profissao, data_nascimento, empresa FROM usuarios WHERE email = ?",
     [email],
     (err, result) => {
       if (err) console.log(err);
@@ -483,7 +484,7 @@ app.get("/questao/:id/:nroPilula", (req, res) => {
 
 app.get("/usuarios", (req, res) => {
   db.query(
-    "SELECT * FROM usuarios",
+    "SELECT email, nome, phone, cep, logradouro, numero, bairro, cidade, estado, profissao, data_nascimento, empresa FROM usuarios",
     (err, result) => {
       if (err) console.log(err);
       else res.send(result);
@@ -1023,6 +1024,8 @@ const queryAsync = (sql, values) => {
     });
   });
 };
+
+registrarRotasCarteirinha(app, queryAsync, (senha, hash) => bcrypt.compare(senha, hash));
 
 app.use(bodyParser.json());
 
